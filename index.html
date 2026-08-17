@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Kalkulator próby kalorycznej — UW/CP i przewaga kierunkowa DP.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="icon-192.png">
+  <title>Próba kaloryczna</title>
+  <style>
+    :root{
+      --bg:#f5f7fb; --card:#fff; --text:#111827; --muted:#6b7280;
+      --line:#e5e7eb; --accent:#0f172a; --soft:#f8fafc; --danger:#991b1b;
+    }
+    *{box-sizing:border-box}
+    html{background:var(--bg)}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      -webkit-tap-highlight-color:transparent;
+    }
+    .wrap{
+      max-width:760px;
+      margin:0 auto;
+      padding:max(18px, env(safe-area-inset-top)) 14px max(42px, env(safe-area-inset-bottom));
+    }
+    .header{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+    .app-icon{
+      width:54px;height:54px;border-radius:15px;background:#0f172a;
+      display:grid;place-items:center;box-shadow:0 5px 18px rgba(15,23,42,.16)
+    }
+    .app-icon svg{width:34px;height:34px}
+    h1{font-size:1.55rem;margin:0}
+    .sub{color:var(--muted);margin:3px 0 0;line-height:1.35;font-size:.92rem}
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:16px;
+      margin:12px 0;
+      box-shadow:0 5px 18px rgba(15,23,42,.05);
+    }
+    .tests{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:620px){.tests{grid-template-columns:1fr}}
+    .test{border:1px solid var(--line);border-radius:14px;padding:13px;background:var(--soft)}
+    .test-title{font-weight:800;margin-bottom:10px}
+    .time-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    label{display:block;font-size:.8rem;color:var(--muted);font-weight:700;margin-bottom:5px}
+    input{
+      width:100%;font-size:1.25rem;padding:13px 10px;border-radius:11px;
+      border:1px solid #cbd5e1;background:#fff;outline:none;text-align:center;
+    }
+    input:focus{border-color:#64748b;box-shadow:0 0 0 3px rgba(100,116,139,.15)}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    button{
+      border:0;border-radius:12px;padding:14px;font-size:1rem;
+      font-weight:800;cursor:pointer
+    }
+    .primary{background:var(--accent);color:#fff}
+    .secondary{background:#e5e7eb;color:#111827}
+    .result{display:none}
+    .result-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:560px){.result-grid{grid-template-columns:1fr}}
+    .metric{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--soft)}
+    .metric-title{font-size:.86rem;color:var(--muted);font-weight:700}
+    .big{font-size:2rem;font-weight:900;line-height:1.05;margin:5px 0}
+    .interp{font-weight:750;line-height:1.4}
+    .small{font-size:.88rem;color:var(--muted);line-height:1.45}
+    .error{
+      display:none;background:#fef2f2;color:var(--danger);border:1px solid #fecaca;
+      padding:11px 12px;border-radius:12px;margin-top:12px;font-weight:700
+    }
+    .install{
+      display:none;
+      width:100%;
+      background:#e2e8f0;color:#0f172a;
+      margin-top:10px;
+    }
+    .offline{font-size:.78rem;color:var(--muted);text-align:center;margin-top:12px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="app-icon" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none">
+        <path d="M38 14c-11 0-19 8-19 19 0 7 4 11 9 14 4 2 4 5 4 8" stroke="white" stroke-width="6" stroke-linecap="round"/>
+        <path d="M38 24c-6 0-10 4-10 10 0 5 3 7 7 9 3 2 4 4 4 7 0 5-4 9-9 9" stroke="white" stroke-width="6" stroke-linecap="round"/>
+        <path d="M40 34c4-1 7-4 7-9 0-4-2-8-5-10" stroke="white" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Próba kaloryczna</h1>
+      <p class="sub">UW / CP + przewaga kierunkowa DP</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tests">
+      <div class="test">
+        <div class="test-title">Prawe ucho — ciepła (RW)</div>
+        <div class="time-row">
+          <div><label for="rw_m">min</label><input id="rw_m" type="number" inputmode="numeric" min="0" step="1" placeholder="1"></div>
+          <div><label for="rw_s">sek</label><input id="rw_s" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="24"></div>
+        </div>
+      </div>
+
+      <div class="test">
+        <div class="test-title">Prawe ucho — zimna (RC)</div>
+        <div class="time-row">
+          <div><label for="rc_m">min</label><input id="rc_m" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></div>
+          <div><label for="rc_s">sek</label><input id="rc_s" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="58"></div>
+        </div>
+      </div>
+
+      <div class="test">
+        <div class="test-title">Lewe ucho — ciepła (LW)</div>
+        <div class="time-row">
+          <div><label for="lw_m">min</label><input id="lw_m" type="number" inputmode="numeric" min="0" step="1" placeholder="1"></div>
+          <div><label for="lw_s">sek</label><input id="lw_s" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="10"></div>
+        </div>
+      </div>
+
+      <div class="test">
+        <div class="test-title">Lewe ucho — zimna (LC)</div>
+        <div class="time-row">
+          <div><label for="lc_m">min</label><input id="lc_m" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></div>
+          <div><label for="lc_s">sek</label><input id="lc_s" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="54"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="error" class="error"></div>
+
+    <div class="actions">
+      <button class="primary" onclick="calculate()">Oblicz</button>
+      <button class="secondary" onclick="clearAll()">Wyczyść</button>
+    </div>
+    <button id="installBtn" class="install">Zainstaluj aplikację</button>
+  </div>
+
+  <div id="result" class="card result">
+    <div class="result-grid">
+      <div class="metric">
+        <div class="metric-title">Niedowład kanałowy (UW / CP)</div>
+        <div id="uwValue" class="big">—</div>
+        <div id="uwText" class="interp">—</div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-title">Przewaga kierunkowa (DP)</div>
+        <div id="dpValue" class="big">—</div>
+        <div id="dpText" class="interp">—</div>
+      </div>
+    </div>
+
+    <p id="sumText" class="small"></p>
+    <p class="small">
+      <b>UW / CP:</b> 100 × [(RW + RC) − (LW + LC)] / suma<br>
+      <b>DP:</b> 100 × [(RW + LC) − (LW + RC)] / suma
+    </p>
+  </div>
+
+  <div class="offline">Po instalacji aplikacja działa również offline.</div>
+</div>
+
+<script>
+function getTime(prefix) {
+  const mRaw = document.getElementById(prefix + "_m").value.trim();
+  const sRaw = document.getElementById(prefix + "_s").value.trim();
+  if (mRaw === "" || sRaw === "") return null;
+
+  const m = Number(mRaw), s = Number(sRaw);
+  if (!Number.isInteger(m) || !Number.isInteger(s)) return null;
+  if (m < 0 || s < 0 || s > 59) return null;
+  return m * 60 + s;
+}
+
+function signedPct(x) {
+  const sign = x > 0 ? "+" : "";
+  return sign + x.toFixed(1) + "%";
+}
+
+function fmtSec(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return m + ":" + String(s).padStart(2, "0");
+}
+
+function calculate() {
+  const rw = getTime("rw"), rc = getTime("rc");
+  const lw = getTime("lw"), lc = getTime("lc");
+  const err = document.getElementById("error");
+  err.style.display = "none";
+
+  if ([rw,rc,lw,lc].some(v => v === null)) {
+    err.textContent = "Uzupełnij wszystkie pola. Sekundy muszą być w zakresie 0–59.";
+    err.style.display = "block";
+    document.getElementById("result").style.display = "none";
+    return;
+  }
+
+  const total = rw + rc + lw + lc;
+  if (total <= 0) {
+    err.textContent = "Suma wyników musi być większa od zera.";
+    err.style.display = "block";
+    document.getElementById("result").style.display = "none";
+    return;
+  }
+
+  const uw = 100 * ((rw + rc) - (lw + lc)) / total;
+  const dp = 100 * ((rw + lc) - (lw + rc)) / total;
+
+  document.getElementById("uwValue").textContent = signedPct(uw);
+  document.getElementById("dpValue").textContent = signedPct(dp);
+
+  document.getElementById("uwText").textContent =
+    Math.abs(uw) < 0.05 ? "Brak przewagi strony" :
+    uw > 0 ? "Słabsza odpowiedź po stronie lewej" :
+             "Słabsza odpowiedź po stronie prawej";
+
+  document.getElementById("dpText").textContent =
+    Math.abs(dp) < 0.05 ? "Brak przewagi kierunkowej" :
+    dp > 0 ? "Przewaga kierunkowa w prawo (prawobijąca)" :
+             "Przewaga kierunkowa w lewo (lewobijąca)";
+
+  document.getElementById("sumText").textContent =
+    "Suma czterech odpowiedzi: " + fmtSec(total) + " (" + total + " s).";
+
+  document.getElementById("result").style.display = "block";
+  document.getElementById("result").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function clearAll() {
+  document.querySelectorAll("input").forEach(el => el.value = "");
+  document.getElementById("result").style.display = "none";
+  document.getElementById("error").style.display = "none";
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+}
+
+let deferredPrompt;
+const installBtn = document.getElementById("installBtn");
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.style.display = "block";
+});
+
+installBtn.addEventListener("click", async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  installBtn.style.display = "none";
+});
+</script>
+</body>
+</html>
